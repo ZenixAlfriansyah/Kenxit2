@@ -1,0 +1,15 @@
+{
+  "name": "kenxit-store",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-01-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "SUPABASE_URL": "https://YOUR-PROJECT.supabase.co",
+    "SUPABASE_ANON_KEY": "YOUR_PUBLISHABLE_ANON_KEY"
+  }
+  // Secret (jangan di sini): npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+}
