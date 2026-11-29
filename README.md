@@ -1,5 +1,5 @@
 # KENXIT STORE
-React + Vite + Supabase, dideploy sebagai **Cloudflare Worker + Static Assets** (SPA fallback, Worker API `/api/order`).
+React + Vite + Supabase , dideploy sebagai **Cloudflare Worker + Static Assets** (SPA fallback, Worker API `/api/order`).
 Alasan: satu target deployment (Workers), SPA ditangani `not_found_handling`, endpoint sensitif (pesanan) berjalan di Worker dengan service role.
 
 ## 1. Database
