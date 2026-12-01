@@ -22,15 +22,24 @@ function Cats(){const [l,setL]=useState<any[]>([]),[n,setN]=useState('');const l
     {l.map((c,i)=><div className="card" key={c.id} style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><input className="in" style={{margin:0,flex:1,minWidth:140}} defaultValue={c.name} onBlur={e=>e.target.value!==c.name&&up(c.id,{name:e.target.value})}/>
       <button className="btn s" onClick={()=>mv(i,-1)}>↑</button><button className="btn s" onClick={()=>mv(i,1)}>↓</button><button className="btn s" onClick={()=>up(c.id,{status:c.status==='active'?'inactive':'active'})}>{c.status==='active'?'Nonaktifkan':'Aktifkan'}</button>
       <button className="btn d s" onClick={async()=>{if(confirm('Hapus kategori?')){await sb.from('categories').delete().eq('id',c.id);load()}}}>Hapus</button></div>)}</div>}
-function Catalog(){const [l,setL]=useState<any[]>([]),[cats,setC]=useState<any[]>([]),[f,setF]=useState<any>(null)
+function Catalog(){const [l,setL]=useState<any[]>([]),[cats,setC]=useState<any[]>([]),[f,setF]=useState<any>(null),[ge,setGe]=useState('')
   const load=()=>sb.from('products').select('*,product_variants(*)').order('created_at',{ascending:false}).then(r=>setL(r.data||[]))
   useEffect(()=>{load();sb.from('categories').select('id,name').then(r=>setC(r.data||[]))},[])
-  const save=async()=>{if(!f.name)return;const {id,product_variants,...rest}=f;let pid=id
-    if(id)await sb.from('products').update({...rest,updated_at:new Date().toISOString()}).eq('id',id);else{const r=await sb.from('products').insert({...rest,slug:slug(f.name)}).select('id').single();pid=r.data?.id}
+  const save=async()=>{if(!f.name)return;const {id,product_variants,...rest}=f
+    const gal=(rest.gallery_images||[]).map((x:string)=>x.trim()).filter(Boolean).slice(0,4)
+    if(gal.some((u:string)=>!/^https:\/\//i.test(u))){setGe('Link gambar galeri harus diawali https://');return}
+    setGe('');rest.gallery_images=gal;let pid=id
+    const w=(pl:any)=>id?sb.from('products').update({...pl,updated_at:new Date().toISOString()}).eq('id',id).select('id'):sb.from('products').insert({...pl,slug:slug(f.name)}).select('id').single()
+    let r:any=await w(rest);if(r.error&&/gallery_images/.test(r.error.message)){const {gallery_images,...r2}=rest;r=await w(r2)}
+    if(r.error){setGe(r.error.message);return}
+    if(!id)pid=r.data?.id
     await sb.from('product_variants').delete().eq('product_id',pid)
     const vs=(product_variants||[]).filter((v:any)=>v.duration&&v.price!=='').map((v:any)=>({product_id:pid,duration:v.duration,price:Number(v.price)}));if(vs.length)await sb.from('product_variants').insert(vs);setF(null);load()}
   const set=(k:string,v:any)=>setF({...f,[k]:v}),vs=f?.product_variants||[]
   if(f)return <div className="card"><input className="in" placeholder="Nama produk" value={f.name||''} onChange={e=>set('name',e.target.value)}/><input className="in" placeholder="URL foto" value={f.image_url||''} onChange={e=>set('image_url',e.target.value)}/>
+    <h3 style={{margin:'6px 0 8px'}}>Galeri produk <span className="mu" style={{fontSize:13}}>(maks. 4 gambar tambahan, link https)</span></h3>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:10,marginBottom:8}}>{[0,1,2,3].map(i=>{const u=(f.gallery_images||[])[i]||'';const upd=(v:string)=>{const g=[...(f.gallery_images||[])];while(g.length<4)g.push('');g[i]=v;set('gallery_images',g)};return <div key={i}><div style={{aspectRatio:'3/2',borderRadius:10,background:'var(--chip)',overflow:'hidden',marginBottom:6}}>{u&&<img key={u} src={u} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.currentTarget.style.display='none'}}/>}</div>
+      <input className="in" style={{marginBottom:6}} placeholder={`Gambar galeri ${i+1}`} value={u} onChange={e=>upd(e.target.value)}/>{u&&<button className="btn d s" onClick={()=>upd('')}>Hapus</button>}</div>})}</div>{ge&&<p className="err">{ge}</p>}
     <textarea className="in" rows={3} placeholder="Deskripsi" value={f.description||''} onChange={e=>set('description',e.target.value)}/>
     <select className="in" value={f.category_id||''} onChange={e=>set('category_id',e.target.value||null)}><option value="">Tanpa kategori</option>{cats.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
     <select className="in" value={f.status} onChange={e=>set('status',e.target.value)}><option value="active">Aktif</option><option value="inactive">Nonaktif (Maintenance)</option></select>

@@ -1,4 +1,4 @@
-import {Routes,Route,Navigate,Link,NavLink,Outlet,useLocation} from 'react-router-dom'
+import {Routes,Route,Navigate,Link,NavLink,Outlet,useLocation,useNavigate} from 'react-router-dom'
 import {useAuth} from './lib'
 import {Home,Products,Detail,Favorites,Community,Profile} from './pages'
 import {Login,Register} from './Auth'
@@ -10,10 +10,11 @@ const Guard=({admin}:{admin?:boolean})=>{const {session,profile,loading}=useAuth
   return <Outlet/>}
 const IC:Record<string,JSX.Element>={'/':<path d="M3 10.5 12 3l9 7.5V21H3z"/>,'/produk':<><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></>,'/favorit':<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>,'/komunitas':<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>,'/profil':<><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>}
 function Layout(){const {session,profile,settings}=useAuth()
-  const T=[['/','Home'],['/produk','Produk'],['/favorit','Favorit'],['/komunitas','Komunitas'],['/profil','Profil']]
+  const nav=useNavigate(),T=[['/','Beranda'],['/produk','Katalog'],['/favorit','Favorit'],['/komunitas','Komunitas'],['/profil','Profil']]
   const name=settings.site_name||'KENXIT STORE',cls=({isActive}:{isActive:boolean})=>isActive?'on':''
-  return <div className="k"><header className="k-hdr"><div className="k-in k-hi"><Link to="/" className="k-logo">{settings.logo_url&&<img src={settings.logo_url} alt=""/>}<span>{name}</span></Link>
+  return <div className="k"><header className="k-hdr"><div className="k-in k-hi"><Link to="/" className="k-logo">{settings.logo_url?<img src={settings.logo_url} alt=""/>:<span className="k-mono">K</span>}<span>{name}</span></Link>
     <nav className="k-links" aria-label="Navigasi utama">{T.slice(0,4).map(([p,n])=><NavLink key={p} to={p} end={p==='/'} className={cls}>{n}</NavLink>)}</nav>
+    <form className="k-sf" role="search" onSubmit={e=>{e.preventDefault();const q=String(new FormData(e.currentTarget).get('q')||'').trim();nav('/produk'+(q?`?q=${encodeURIComponent(q)}`:''))}}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input name="q" placeholder="Cari produk…" aria-label="Cari produk"/></form>
     <Link to="/produk" className="k-ib" aria-label="Cari produk"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></Link>
     <Link to={session?'/profil':'/login'} className="k-av" aria-label="Profil" style={profile?.avatar_url?{backgroundImage:`url(${profile.avatar_url})`}:{}}>{!profile?.avatar_url&&(profile?.username?.[0]?.toUpperCase()||'?')}</Link></div></header>
     <main><Outlet/></main>
